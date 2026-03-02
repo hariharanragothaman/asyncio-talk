@@ -2,7 +2,7 @@ import asyncio
 import httpx
 from src.utils.timer import timer
 
-URLS = [f"https://httpbin.org/delay/0.2" for _ in range(20)]
+URLS = ["https://httpbin.org/delay/0.2"] * 20
 
 async def fetch(client: httpx.AsyncClient, url: str) -> int:
     r = await client.get(url, timeout=10.0)

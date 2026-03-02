@@ -1,7 +1,7 @@
 import time
 import requests
 
-URLS = [f"https://httpbin.org/delay/0.2" for _ in range(20)]
+URLS = ["https://httpbin.org/delay/0.2"] * 20
 
 def fetch(url: str) -> int:
     r = requests.get(url, timeout=10)

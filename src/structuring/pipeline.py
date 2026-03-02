@@ -4,24 +4,26 @@ A producer-consumer pipeline with backpressure using asyncio.Queue.
 import asyncio
 import random
 from dataclasses import dataclass
-from typing import Optional
+
+import httpx
+
 
 @dataclass
 class Record:
     id: int
     url: str
-    payload: Optional[dict] = None
+    payload: dict | None = None
 
-async def producer(q: asyncio.Queue, n: int = 30) -> None:
+
+async def producer(q: asyncio.Queue, n: int = 30, num_consumers: int = 3) -> None:
     for i in range(n):
-        url = f"https://httpbin.org/delay/{random.uniform(0.05,0.25):.2f}"
+        url = f"https://httpbin.org/delay/{random.uniform(0.05, 0.25):.2f}"
         await q.put(Record(id=i, url=url))
-    # signal consumers to stop
-    for _ in range(3):
-        await q.put(None)  # type: ignore
+    for _ in range(num_consumers):
+        await q.put(None)  # type: ignore[arg-type]
+
 
 async def consumer(name: str, q: asyncio.Queue) -> None:
-    import httpx
     async with httpx.AsyncClient() as client:
         while True:
             item = await q.get()
@@ -35,16 +37,16 @@ async def consumer(name: str, q: asyncio.Queue) -> None:
             finally:
                 q.task_done()
 
+
 async def main():
+    num_consumers = 3
     q: asyncio.Queue = asyncio.Queue(maxsize=50)
-    prod = asyncio.create_task(producer(q, n=40))
-    consumers = [asyncio.create_task(consumer(f"C{i}", q)) for i in range(3)]
+    prod = asyncio.create_task(producer(q, n=40, num_consumers=num_consumers))
+    consumers = [asyncio.create_task(consumer(f"C{i}", q)) for i in range(num_consumers)]
     await prod
-    await q.join()  # wait until all tasks are processed
-    # stop consumers
-    for _ in consumers:
-        await q.put(None)
+    await q.join()
     await asyncio.gather(*consumers)
+
 
 if __name__ == "__main__":
     asyncio.run(main())

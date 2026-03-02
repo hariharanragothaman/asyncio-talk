@@ -2,7 +2,7 @@ import time
 import concurrent.futures as cf
 import requests
 
-URLS = [f"https://httpbin.org/delay/0.2" for _ in range(50)]
+URLS = ["https://httpbin.org/delay/0.2"] * 50
 
 def fetch(url: str) -> int:
     r = requests.get(url, timeout=10)
